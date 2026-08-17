@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>금은방 가격 계산기</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f8;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif}
+.wrap{max-width:520px;margin:auto;padding:20px 14px 40px}
+h1{font-size:24px;margin:6px 0 4px}.sub{font-size:13px;color:#6b7280;margin-bottom:18px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#e5e7eb;border-radius:12px;padding:4px;margin-bottom:14px}
+.tab{border:0;background:transparent;padding:12px;border-radius:9px;font-size:15px;font-weight:700;color:#6b7280}
+.tab.active{background:#fff;color:#111827;box-shadow:0 1px 5px #0001}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px #0000000b}
+h2{font-size:17px;margin:0 0 14px}
+.field{margin-bottom:13px}.field:last-child{margin-bottom:0}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input,select{width:100%;height:46px;border:1px solid #d1d5db;border-radius:10px;padding:0 12px;font-size:16px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{border:1px solid #e5e7eb;border-radius:12px;padding:13px;margin-bottom:10px;background:#fafafa}
+.itemhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700;font-size:14px}
+.remove{border:0;background:#eee;color:#6b7280;border-radius:7px;padding:5px 8px;font-size:12px}
+.add{width:100%;height:44px;border:1px dashed #9ca3af;background:#fff;border-radius:10px;font-weight:700;color:#374151}
+.result{background:#111827;color:#fff;border-radius:14px;padding:17px;margin-top:14px}
+.line{display:flex;justify-content:space-between;gap:10px;margin:9px 0}
+.total{font-size:22px;font-weight:800;border-top:1px solid #ffffff33;padding-top:12px;margin-top:12px}
+.formula{font-size:12px;color:#6b7280;line-height:1.55;margin-top:12px}
+.hidden{display:none}
+@media(max-width:390px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>금은방 가격 계산기</h1>
+<div class="sub">금 시세와 중량을 입력해 매입·판매 가격을 계산하세요.<span id="saveStatus" style="margin-left:6px;color:#6b7280">자동 저장</span></div>
+
+<div class="tabs">
+<button class="tab active" id="buyTab" onclick="showTab('buy')">매입</button>
+<button class="tab" id="sellTab" onclick="showTab('sell')">판매</button>
+</div>
+
+<div id="buyPage">
+<section class="card">
+<h2>매입 시세</h2>
+<div class="field"><label>순금 골드바 매입가 · 1돈</label><input id="buyPureBar" type="number" inputmode="numeric" value="900000"></div>
+<div class="field"><label>순금 제품 매입가 · 1돈</label><input id="buyPureProduct" type="number" inputmode="numeric" value="880000"></div>
+<div class="field"><label>18K 매입가 · 1돈</label><input id="buy18" type="number" inputmode="numeric" value="650000"></div>
+<div class="field"><label>14K 매입가 · 1돈</label><input id="buy14" type="number" inputmode="numeric" value="510000"></div>
+</section>
+
+<section class="card">
+<h2>매입 계산</h2>
+<div id="buyItems"></div>
+<button class="add" onclick="addBuyItem()">＋ 매입 종류 추가</button>
+<div class="result">
+<div id="buyBreakdown"></div>
+<div class="line total"><span>총 예상 매입가격</span><span id="buyTotal">0원</span></div>
+</div>
+<div class="formula">※ 1돈 = 3.75g. 여러 금 종류를 추가하면 각각 계산한 뒤 총액을 합산합니다.</div>
+</section>
+</div>
+
+<div id="sellPage" class="hidden">
+<section class="card">
+<h2>판매 원가</h2>
+<div class="field"><label>순금 판매원가 · 1돈</label><input id="sellPure" type="number" inputmode="numeric" value="1000000"></div>
+<div class="field"><label>18K 판매원가 · 1돈 <span style="font-size:11px;color:#6b7280">순금 × 0.825</span></label><input id="sell18" type="number" inputmode="numeric" value="825000" readonly></div>
+<div class="field"><label>14K 판매원가 · 1돈 <span style="font-size:11px;color:#6b7280">순금 × 0.6435</span></label><input id="sell14" type="number" inputmode="numeric" value="643500" readonly></div>
+</section>
+
+<section class="card">
+<h2>판매 가격 계산</h2>
+<div class="field"><label>금 종류</label>
+<select id="sellKind"><option value="pure">순금 24K</option><option value="18">18K</option><option value="14">14K</option></select></div>
+<div class="row">
+<div class="field"><label>중량 단위</label><select id="sellUnit"><option value="don">돈</option><option value="g">그램(g)</option></select></div>
+<div class="field"><label>중량</label><input id="sellWeight" type="number" inputmode="decimal" step="0.01" value="3.75"></div>
+</div>
+<div class="field"><label>공임비 · 제품 1개</label><input id="sellFee" type="number" inputmode="numeric" value="30000"></div>
+
+<div class="result">
+<div class="line"><span>계산 중량</span><strong id="sellRWeight">1돈</strong></div>
+<div class="line"><span>판매원가 · 1돈</span><strong id="sellPerDon">1,000,000원</strong></div>
+<div class="line"><span>금값</span><strong id="sellGold">1,000,000원</strong></div>
+<div class="line"><span>공임</span><strong id="sellFeeResult">30,000원</strong></div>
+<div class="line total"><span>최종 판매가</span><span id="sellResult">1,030,000원</span></div>
+</div>
+<div class="formula">※ 금값 = 판매원가(1돈) × 중량. 최종 판매가는 금값 + 공임비입니다.</div>
+</section>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const num=id=>Number($(id).value)||0;
+let buyCount=0;
+
+function showTab(tab){
+ $('buyPage').classList.toggle('hidden',tab!=='buy');
+ $('sellPage').classList.toggle('hidden',tab!=='sell');
+ $('buyTab').classList.toggle('active',tab==='buy');
+ $('sellTab').classList.toggle('active',tab==='sell');
+}
+
+function addBuyItem(){
+ buyCount++;
+ const div=document.createElement('div');
+ div.className='item';
+ div.id='buyItem'+buyCount;
+ div.innerHTML=`
+ <div class="itemhead"><span>매입 종류 ${buyCount}</span>
+ <button class="remove" onclick="removeBuyItem(${buyCount})">삭제</button></div>
+ <div class="row">
+  <div class="field"><label>금 종류</label>
+   <select class="buy-kind">
+    <option value="bar">순금 골드바</option>
+    <option value="product">순금 제품</option>
+    <option value="18">18K</option>
+    <option value="14">14K</option>
+   </select>
+  </div>
+  <div class="field"><label>중량 단위</label>
+   <select class="buy-unit"><option value="don">돈</option><option value="g">그램(g)</option></select>
+  </div>
+ </div>
+ <div class="field"><label>중량</label><input class="buy-weight" type="number" inputmode="decimal" step="0.01" value="${buyCount===1?'10':'1'}"></div>
+ <div class="muted" style="font-size:12px;color:#6b7280">예상 매입가: <strong class="item-result">0원</strong></div>`;
+ $('buyItems').appendChild(div);
+ div.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{calcBuy();saveState();}));
+ calcBuy();
+}
+
+function removeBuyItem(id){
+ const el=$('buyItem'+id); if(el) el.remove(); calcBuy(); saveState();
+}
+
+function calcBuy(){
+ const prices={bar:num('buyPureBar'),product:num('buyPureProduct'),18:num('buy18'),14:num('buy14')};
+ let total=0;
+ document.querySelectorAll('#buyItems .item').forEach(item=>{
+  const kind=item.querySelector('.buy-kind').value;
+  const unit=item.querySelector('.buy-unit').value;
+  const weight=Number(item.querySelector('.buy-weight').value)||0;
+  const don=unit==='g'?weight/3.75:weight;
+  const result=prices[kind]*don;
+  item.querySelector('.item-result').textContent=won(result);
+  total+=result;
+ });
+ const breakdown=$('buyBreakdown');
+ breakdown.innerHTML='';
+ let index=0;
+ document.querySelectorAll('#buyItems .item').forEach(item=>{
+   index++;
+   const kindText=item.querySelector('.buy-kind').selectedOptions[0].text;
+   const weight=Number(item.querySelector('.buy-weight').value)||0;
+   const unit=item.querySelector('.buy-unit').value;
+   const don=unit==='g'?weight/3.75:weight;
+   const prices={bar:num('buyPureBar'),product:num('buyPureProduct'),18:num('buy18'),14:num('buy14')};
+   const price=prices[item.querySelector('.buy-kind').value];
+   const result=price*don;
+   const row=document.createElement('div');
+   row.className='line';
+   row.innerHTML=`<span>${kindText} · ${don.toFixed(2).replace(/\.00$/,'')}돈</span><strong>${won(result)}</strong>`;
+   breakdown.appendChild(row);
+ });
+ $('buyTotal').textContent=won(total);
+}
+
+function calcSell(){
+ const pure=num('sellPure');
+ $('sell18').value=Math.round(pure*0.825);
+ $('sell14').value=Math.round(pure*0.6435);
+ const kind=$('sellKind').value;
+ const unit=$('sellUnit').value;
+ const weight=num('sellWeight');
+ const don=unit==='g'?weight/3.75:weight;
+ const price={pure:num('sellPure'),18:num('sell18'),14:num('sell14')}[kind];
+ const gold=price*don;
+ const fee=num('sellFee');
+ $('sellRWeight').textContent=don.toFixed(2).replace(/\.00$/,'')+'돈';
+ $('sellPerDon').textContent=won(price);
+ $('sellGold').textContent=won(gold);
+ $('sellFeeResult').textContent=won(fee);
+ $('sellResult').textContent=won(gold+fee);
+}
+
+function saveState(){
+ const state={};
+ document.querySelectorAll('input[id],select[id]').forEach(e=>{
+   state[e.id]=e.value;
+ });
+ state.buyItems=[...document.querySelectorAll('#buyItems .item')].map(item=>({
+   kind:item.querySelector('.buy-kind').value,
+   unit:item.querySelector('.buy-unit').value,
+   weight:item.querySelector('.buy-weight').value
+ }));
+ localStorage.setItem('goldCalculatorState',JSON.stringify(state));
+ $('saveStatus').textContent='✓ 자동 저장됨';
+}
+
+function loadState(){
+ const raw=localStorage.getItem('goldCalculatorState');
+ if(!raw){ addBuyItem(); return; }
+ try{
+   const state=JSON.parse(raw);
+
+   Object.entries(state).forEach(([key,value])=>{
+     const el=$(key);
+     if(el && key!=='buyItems') el.value=value;
+   });
+
+   $('buyItems').innerHTML='';
+   buyCount=0;
+   const items=Array.isArray(state.buyItems)&&state.buyItems.length?state.buyItems:[null];
+   items.forEach(data=>{
+     addBuyItem();
+     if(data){
+       const item=$('buyItem'+buyCount);
+       item.querySelector('.buy-kind').value=data.kind;
+       item.querySelector('.buy-unit').value=data.unit;
+       item.querySelector('.buy-weight').value=data.weight;
+     }
+   });
+
+   calcBuy();
+   calcSell();
+   $('saveStatus').textContent='✓ 이전 입력값 불러옴';
+ }catch(e){
+   localStorage.removeItem('goldCalculatorState');
+   addBuyItem();
+ }
+}
+
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{
+ calcBuy();
+ calcSell();
+ saveState();
+}));
+
+loadState();
+</script>
+</body>
+</html>
